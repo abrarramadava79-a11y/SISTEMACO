@@ -52,6 +52,6 @@ def validate_pagination(skip: int, limit: int) -> tuple[int, int]:
     Returns:
         (skip, limit) yang sudah divalidasi
     """
-    skip  = max(0, skip)
+    skip = max(0, skip)
     limit = max(1, min(limit, 100))  # batas maksimal 100 item per request
     return skip, limit

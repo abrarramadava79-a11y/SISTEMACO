@@ -1,6 +1,6 @@
 <script setup>
-import AppToast from '../components/AppToast.vue'
-import AppNavbar from '../components/AppNavbar.vue'
+import AppToast from "../components/AppToast.vue";
+import AppNavbar from "../components/AppNavbar.vue";
 </script>
 
 <template>

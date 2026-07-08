@@ -1,8 +1,8 @@
 <script setup>
 defineProps({
   count: { type: Number, default: 6 },
-  type:  { type: String, default: 'card' }, // 'card' | 'row' | 'text'
-})
+  type: { type: String, default: "card" }, // 'card' | 'row' | 'text'
+});
 </script>
 
 <template>
@@ -37,7 +37,10 @@ defineProps({
   <!-- Text Skeleton -->
   <template v-else>
     <div v-for="i in count" :key="i" class="space-y-2">
-      <div class="skeleton h-4 rounded" :style="{ width: `${70 + (i % 3) * 10}%` }" />
+      <div
+        class="skeleton h-4 rounded"
+        :style="{ width: `${70 + (i % 3) * 10}%` }"
+      />
     </div>
   </template>
 </template>

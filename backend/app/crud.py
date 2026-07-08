@@ -8,14 +8,15 @@ Pada sistem ini hanya ada operasi READ karena backend bersifat read-only
 Fungsi di sini menerima SQLAlchemy Session dan mengembalikan data model/tuple.
 """
 
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-from app import models
 
+from app import models
 
 # ============================================================
 # CRUD: USERS
 # ============================================================
+
 
 def get_all_users(db: Session, skip: int = 0, limit: int = 100):
     """
@@ -43,11 +44,7 @@ def get_user_by_id(db: Session, user_id: int):
     Returns:
         User object jika ditemukan, None jika tidak ada.
     """
-    return (
-        db.query(models.User)
-        .filter(models.User.user_id == user_id)
-        .first()
-    )
+    return db.query(models.User).filter(models.User.user_id == user_id).first()
 
 
 def get_user_by_username(db: Session, username: str):
@@ -66,7 +63,15 @@ def create_user(db: Session, username: str, password: str = "123"):
 # CRUD: PRODUCTS
 # ============================================================
 
-def get_all_products(db: Session, skip: int = 0, limit: int = 100, department: str = None, random: bool = False, search: str = None):
+
+def get_all_products(
+    db: Session,
+    skip: int = 0,
+    limit: int = 100,
+    department: str = None,
+    random: bool = False,
+    search: str = None,
+):
     """
     Ambil daftar semua produk dengan JOIN ke aisles dan departments.
     Mendukung filter departemen/kategori, pencarian nama, dan pengurutan acak.
@@ -85,22 +90,25 @@ def get_all_products(db: Session, skip: int = 0, limit: int = 100, department: s
             models.Department.department_name,
         )
         .join(models.Aisle, models.Product.aisle_id == models.Aisle.aisle_id)
-        .join(models.Department, models.Product.department_id == models.Department.department_id)
+        .join(
+            models.Department,
+            models.Product.department_id == models.Department.department_id,
+        )
     )
-    
+
     if department:
         query = query.filter(models.Department.department_name == department)
-        
+
     if search:
         query = query.filter(models.Product.product_name.like(f"%{search}%"))
-        
+
     if random:
         query = query.order_by(func.rand())
     else:
         query = query.order_by(models.Product.product_id.asc())
-        
+
     total = query.count()
-    rows  = query.offset(skip).limit(limit).all()
+    rows = query.offset(skip).limit(limit).all()
     return total, rows
 
 
@@ -122,7 +130,10 @@ def get_product_by_id(db: Session, product_id: int):
             models.Department.department_name,
         )
         .join(models.Aisle, models.Product.aisle_id == models.Aisle.aisle_id)
-        .join(models.Department, models.Product.department_id == models.Department.department_id)
+        .join(
+            models.Department,
+            models.Product.department_id == models.Department.department_id,
+        )
         .filter(models.Product.product_id == product_id)
         .first()
     )
@@ -131,6 +142,7 @@ def get_product_by_id(db: Session, product_id: int):
 # ============================================================
 # CRUD: RECOMMENDATIONS
 # ============================================================
+
 
 def get_recommendations_by_user(
     db: Session,
@@ -149,9 +161,7 @@ def get_recommendations_by_user(
     """
     # Validasi: pastikan user ada dulu
     user_exists = (
-        db.query(models.User.user_id)
-        .filter(models.User.user_id == user_id)
-        .first()
+        db.query(models.User.user_id).filter(models.User.user_id == user_id).first()
     )
     if not user_exists:
         return None, None
@@ -185,5 +195,61 @@ def get_recommendations_by_user(
     )
 
     total = query.count()
-    rows  = query.offset(skip).limit(limit).all()
+    rows = query.offset(skip).limit(limit).all()
+    return total, rows
+
+
+# ============================================================
+# CRUD: PURCHASE HISTORY (RIWAYAT TRANSAKSI)
+# ============================================================
+
+
+def get_user_purchase_history(
+    db: Session, user_id: int, skip: int = 0, limit: int = 20
+):
+    """
+    Mengambil riwayat transaksi pembelian produk oleh user.
+    Menggunakan raw SQL karena tabel user_purchase_history tidak terpetakan secara ORM.
+    Dikelompokkan berdasarkan produk, diurutkan dari order terakhir dan frekuensi beli terbanyak.
+    """
+    # Pastikan user valid
+    user_exists = (
+        db.query(models.User.user_id).filter(models.User.user_id == user_id).first()
+    )
+    if not user_exists:
+        return None, None
+
+    # Query total produk unik yang dibeli user
+    total_query = text(
+        "SELECT COUNT(DISTINCT product_id) FROM user_purchase_history WHERE user_id = :user_id"
+    )
+    total = db.execute(total_query, {"user_id": user_id}).scalar()
+
+    if total == 0:
+        return 0, []
+
+    # Query detail list produk dengan pengelompokan (grouping) & pagination
+    list_query = text("""
+        SELECT 
+            p.product_id, 
+            p.product_name, 
+            p.aisle_id, 
+            p.department_id, 
+            a.aisle_name, 
+            d.department_name,
+            COUNT(uph.id) as purchase_count,
+            MAX(uph.order_number) as last_order_number
+        FROM user_purchase_history uph
+        JOIN products p ON uph.product_id = p.product_id
+        JOIN aisles a ON p.aisle_id = a.aisle_id
+        JOIN departments d ON p.department_id = d.department_id
+        WHERE uph.user_id = :user_id
+        GROUP BY p.product_id, p.product_name, p.aisle_id, p.department_id, a.aisle_name, d.department_name
+        ORDER BY last_order_number DESC, purchase_count DESC
+        LIMIT :limit OFFSET :skip
+    """)
+
+    rows = db.execute(
+        list_query, {"user_id": user_id, "limit": limit, "skip": skip}
+    ).all()
     return total, rows

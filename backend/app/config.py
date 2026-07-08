@@ -6,6 +6,7 @@ Semua pengaturan sistem (koneksi DB, dll.) terpusat di sini.
 """
 
 import os
+
 from dotenv import load_dotenv
 
 # Muat variabel dari file .env yang ada di folder backend/

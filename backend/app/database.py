@@ -10,7 +10,8 @@ Menyediakan:
 """
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
 from app.config import settings
 
 # Engine: koneksi utama ke MySQL
@@ -18,8 +19,8 @@ from app.config import settings
 engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
-    pool_size=10,        # maksimal 10 koneksi simultan
-    max_overflow=20,     # tambahan 20 jika pool penuh
+    pool_size=10,  # maksimal 10 koneksi simultan
+    max_overflow=20,  # tambahan 20 jika pool penuh
 )
 
 # SessionLocal: factory untuk membuat sesi database baru
@@ -34,6 +35,7 @@ SessionLocal = sessionmaker(
 
 class Base(DeclarativeBase):
     """Kelas dasar untuk semua model ORM SQLAlchemy."""
+
     pass
 
 

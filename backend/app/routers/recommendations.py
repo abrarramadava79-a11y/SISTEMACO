@@ -17,10 +17,11 @@ Backend TIDAK menghitung CF, CBF, Hybrid, atau ACO sama sekali.
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.schemas import RecommendationItem, PaginatedResponse
-from app.utils import setup_logger, validate_pagination
+
 from app import crud
+from app.database import get_db
+from app.schemas import PaginatedResponse, RecommendationItem
+from app.utils import setup_logger, validate_pagination
 
 router = APIRouter(
     prefix="/recommendations",
@@ -65,9 +66,13 @@ def _row_to_recommendation(row) -> RecommendationItem:
 )
 def get_recommendations(
     user_id: int,
-    skip:  int = Query(default=0,  ge=0,  description="Offset pagination"),
-    limit: int = Query(default=20, ge=1, le=100,
-                       description="Jumlah rekomendasi per halaman (default 20, maks 100)"),
+    skip: int = Query(default=0, ge=0, description="Offset pagination"),
+    limit: int = Query(
+        default=20,
+        ge=1,
+        le=100,
+        description="Jumlah rekomendasi per halaman (default 20, maks 100)",
+    ),
     db: Session = Depends(get_db),
 ):
     """

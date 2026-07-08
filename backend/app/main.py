@@ -20,12 +20,13 @@ Dokumentasi API otomatis tersedia di:
 """
 
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.routers import products, recommendations, users
 from app.utils import setup_logger
-from app.routers import users, products, recommendations
 
 logger = setup_logger("main")
 
@@ -34,16 +35,20 @@ logger = setup_logger("main")
 # LIFESPAN (startup & shutdown)
 # ============================================================
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Dijalankan saat server mulai dan dimatikan."""
     logger.info("=" * 55)
     logger.info(f"  {settings.API_TITLE} v{settings.API_VERSION}")
-    logger.info(f"  Database  : {settings.DB_NAME} @ {settings.DB_HOST}:{settings.DB_PORT}")
+    logger.info(
+        f"  Database  : {settings.DB_NAME} @ {settings.DB_HOST}:{settings.DB_PORT}"
+    )
     logger.info("  Docs      : /docs")
     logger.info("=" * 55)
     yield
     logger.info("Server dimatikan.")
+
 
 # ============================================================
 # INISIALISASI APLIKASI
@@ -82,6 +87,7 @@ app.include_router(recommendations.router)
 # ============================================================
 # ENDPOINT HEALTH CHECK
 # ============================================================
+
 
 @app.get(
     "/ping",
