@@ -106,26 +106,14 @@ async function handleLogin() {
       >
         Masuk ke Akun Anda
       </h2>
-      <p class="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-        Gunakan ID pengguna dari dataset untuk mendapatkan rekomendasi personal
-      </p>
+
     </div>
 
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-scale-in">
       <div
         class="bg-white dark:bg-gray-900 py-8 px-4 shadow-xl sm:rounded-3xl sm:px-10 border border-gray-100 dark:border-gray-800 relative overflow-hidden"
       >
-        <!-- Info hint -->
-        <div
-          class="mb-6 flex items-start gap-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 rounded-xl p-3.5"
-        >
-          <Info :size="16" class="text-blue-500 flex-shrink-0 mt-0.5" />
-          <p class="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
-            Masukkan ID pengguna dari dataset. Contoh: ID
-            <span class="font-bold font-mono">1</span> dengan password
-            <span class="font-bold font-mono">123</span>
-          </p>
-        </div>
+
 
         <form class="space-y-6 relative z-10" @submit.prevent="handleLogin">
           <div>
