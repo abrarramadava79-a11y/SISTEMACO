@@ -209,7 +209,7 @@ def get_user_purchase_history(
 ):
     """
     Mengambil riwayat transaksi pembelian produk oleh user.
-    Menggunakan raw SQL karena tabel user_purchase_history tidak terpetakan secara ORM.
+    Menggunakan SQLAlchemy ORM agar lebih terstruktur dan berelasi.
     Dikelompokkan berdasarkan produk, diurutkan dari order terakhir dan frekuensi beli terbanyak.
     """
     # Pastikan user valid
@@ -220,36 +220,52 @@ def get_user_purchase_history(
         return None, None
 
     # Query total produk unik yang dibeli user
-    total_query = text(
-        "SELECT COUNT(DISTINCT product_id) FROM user_purchase_history WHERE user_id = :user_id"
+    total = (
+        db.query(func.count(func.distinct(models.UserPurchaseHistory.product_id)))
+        .filter(models.UserPurchaseHistory.user_id == user_id)
+        .scalar()
     )
-    total = db.execute(total_query, {"user_id": user_id}).scalar()
 
     if total == 0:
         return 0, []
 
-    # Query detail list produk dengan pengelompokan (grouping) & pagination
-    list_query = text("""
-        SELECT 
-            p.product_id, 
-            p.product_name, 
-            p.aisle_id, 
-            p.department_id, 
-            a.aisle_name, 
-            d.department_name,
-            COUNT(uph.id) as purchase_count,
-            MAX(uph.order_number) as last_order_number
-        FROM user_purchase_history uph
-        JOIN products p ON uph.product_id = p.product_id
-        JOIN aisles a ON p.aisle_id = a.aisle_id
-        JOIN departments d ON p.department_id = d.department_id
-        WHERE uph.user_id = :user_id
-        GROUP BY p.product_id, p.product_name, p.aisle_id, p.department_id, a.aisle_name, d.department_name
-        ORDER BY last_order_number DESC, purchase_count DESC
-        LIMIT :limit OFFSET :skip
-    """)
+    # Query detail list produk dengan pengelompokan (grouping) & pagination via ORM
+    query = (
+        db.query(
+            models.Product.product_id,
+            models.Product.product_name,
+            models.Product.aisle_id,
+            models.Product.department_id,
+            models.Aisle.aisle_name,
+            models.Department.department_name,
+            func.count(models.UserPurchaseHistory.id).label("purchase_count"),
+            func.max(models.UserPurchaseHistory.order_number).label(
+                "last_order_number"
+            ),
+        )
+        .join(
+            models.Product,
+            models.UserPurchaseHistory.product_id == models.Product.product_id,
+        )
+        .join(models.Aisle, models.Product.aisle_id == models.Aisle.aisle_id)
+        .join(
+            models.Department,
+            models.Product.department_id == models.Department.department_id,
+        )
+        .filter(models.UserPurchaseHistory.user_id == user_id)
+        .group_by(
+            models.Product.product_id,
+            models.Product.product_name,
+            models.Product.aisle_id,
+            models.Product.department_id,
+            models.Aisle.aisle_name,
+            models.Department.department_name,
+        )
+        .order_by(
+            func.max(models.UserPurchaseHistory.order_number).desc(),
+            func.count(models.UserPurchaseHistory.id).desc(),
+        )
+    )
 
-    rows = db.execute(
-        list_query, {"user_id": user_id, "limit": limit, "skip": skip}
-    ).all()
+    rows = query.offset(skip).limit(limit).all()
     return total, rows

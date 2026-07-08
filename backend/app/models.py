@@ -13,8 +13,16 @@ Tabel yang ada di database (hasil preprocessing offline):
   - recommendation_results : hasil rekomendasi ACO (offline)
 """
 
-from sqlalchemy import (BigInteger, Column, Float, ForeignKey, Index, Integer,
-                        SmallInteger, String)
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    SmallInteger,
+    String,
+)
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -132,4 +140,27 @@ class RecommendationResult(Base):
         Index("idx_rec_user", "user_id"),
         Index("idx_rec_product", "product_id"),
         Index("idx_rec_rank", "rank_position"),
+    )
+
+
+class UserPurchaseHistory(Base):
+    """
+    Tabel user_purchase_history: histori pembelian flat dari dataset awal.
+    Di-mapping secara ORM agar lebih berelasi dengan entitas lain.
+    """
+
+    __tablename__ = "user_purchase_history"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.product_id"), nullable=False)
+    order_number = Column(Integer)
+
+    # Relasi
+    user = relationship("User", backref="purchase_history")
+    product = relationship("Product", backref="purchase_history")
+
+    __table_args__ = (
+        Index("idx_uph_user", "user_id"),
+        Index("idx_uph_product", "product_id"),
     )

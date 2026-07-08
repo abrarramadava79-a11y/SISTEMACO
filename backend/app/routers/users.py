@@ -13,8 +13,14 @@ from sqlalchemy.orm import Session
 
 from app import crud
 from app.database import get_db
-from app.schemas import (LoginByIdRequest, LoginRequest, PaginatedResponse,
-                         RegisterRequest, UserHistoryItem, UserResponse)
+from app.schemas import (
+    LoginByIdRequest,
+    LoginRequest,
+    PaginatedResponse,
+    RegisterRequest,
+    UserHistoryItem,
+    UserResponse,
+)
 from app.utils import setup_logger, validate_pagination
 
 router = APIRouter(
